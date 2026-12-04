@@ -9,46 +9,60 @@
     "email": "louis@localhost"
   },
   "license": "MIT",
+
   "scripts": {
     "start": "electron . --no-sandbox",
     "test": "node scripts/test-pipeline.js",
-    "dist": "electron-builder --linux deb --publish never"
+
+    "dist": "electron-builder --publish never",
+
+    "dist-linux": "electron-builder --linux AppImage deb --publish never",
+    "dist-win": "electron-builder --win nsis --publish never",
+    "dist-mac": "electron-builder --mac dmg --publish never",
+
+    "dist-all": "electron-builder -mwl --publish never"
   },
+
   "devDependencies": {
     "electron": "45.5.0",
     "electron-builder": "26.18.0"
   },
+
   "build": {
     "appId": "fr.louis.ghidradrop",
     "productName": "Ghidra Drop",
+
     "directories": {
       "output": "dist",
       "buildResources": "build"
     },
+
     "files": [
       "src/**/*",
       "package.json"
     ],
+
     "extraResources": [
       {
         "from": "ghidra_scripts",
         "to": "ghidra_scripts"
       }
     ],
+
     "linux": {
       "icon": "build/icon.png",
       "target": [
-        {
-          "target": "deb",
-          "arch": [
-            "x64"
-          ]
-        }
+        "AppImage",
+        "deb"
       ],
       "category": "Development",
+
       "maintainer": "Louis <louis@localhost>",
+
       "synopsis": "Décompilateur multi-logiciels basé sur Ghidra",
+
       "description": "Déposez un ou plusieurs logiciels (ELF, PE, Mach-O, DEX…) : le format est détecté et le code est décompilé avec Ghidra.",
+
       "desktop": {
         "entry": {
           "Name": "Ghidra Drop",
@@ -57,8 +71,11 @@
           "Keywords": "ghidra;decompile;reverse;"
         }
       },
+
+      "artifactName": "${productName}-${version}-${arch}.${ext}",
       "syncDesktopName": true
     },
+
     "deb": {
       "depends": [
         "libgtk-3-0",
@@ -72,13 +89,52 @@
         "libsecret-1-0",
         "unzip"
       ],
+
       "recommends": [
         "openjdk-21-jdk"
       ],
+
       "packageName": "ghidra-drop",
       "artifactName": "ghidra-drop_${version}_${arch}.${ext}"
     },
+
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+
+      "icon": "build/icon.ico",
+      "artifactName": "Ghidra-Drop-Setup-${version}.${ext}"
+    },
+
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    },
+
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+
+      "icon": "build/icon.icns",
+      "category": "public.app-category.developer-tools",
+      "artifactName": "Ghidra-Drop-${version}.${ext}"
+    },
+
+    "dmg": {
+      "writeUpdateInfo": false
+    },
+
     "publish": null
   },
+
   "desktopName": "ghidra-drop.desktop"
 }
