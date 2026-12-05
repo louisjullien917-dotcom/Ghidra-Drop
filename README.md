@@ -1,3 +1,5 @@
+<img width="256" height="256" alt="icon" src="https://github.com/user-attachments/assets/73c2abbc-c255-47c3-8e5d-7dc9f46e19b4" />
+
 # Ghidra-Drop
 # Ghidra Drop
 
