@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "Si vous utilisez Ghidra Drop dans un travail, merci de le citer."
+title: "Ghidra Drop"
+type: software
+authors:
+  - name: "Louis"
+license: AGPL-3.0-or-later
+version: 1.7.0
+repository-code: "https://github.com/VOTRE-PSEUDO/ghidra-drop"
+keywords: [ghidra, decompiler, deobfuscation, reverse-engineering, electron]
