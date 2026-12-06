@@ -1,0 +1,2 @@
+require 'base64'
+eval(Base64.decode64('cHV0cyAnc2VjcmV0LXJ1YnknCnB1dHMgJ3NlY3JldC1ydWJ5JwpwdXRzICdzZWNyZXQtcnVieScK'))

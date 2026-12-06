@@ -1,0 +1,17 @@
+# Modèle AUR (Arch Linux) : à adapter puis à publier sur aur.archlinux.org
+pkgname=ghidra-drop-bin
+pkgver=1.7.0
+pkgrel=1
+pkgdesc="Décompile et désobfusque des logiciels par glisser-déposer (Ghidra, Java, Android, .NET…)"
+arch=('x86_64')
+url="https://github.com/VOTRE-PSEUDO/ghidra-drop"
+license=('AGPL-3.0-or-later')
+depends=('gtk3' 'nss' 'libxss' 'libxtst' 'libsecret')
+source=("https://github.com/VOTRE-PSEUDO/ghidra-drop/releases/download/v${pkgver}/ghidra-drop-${pkgver}-x86_64.AppImage")
+sha256sums=('SKIP')
+noextract=("ghidra-drop-${pkgver}-x86_64.AppImage")
+package() {
+  install -Dm755 "ghidra-drop-${pkgver}-x86_64.AppImage" "$pkgdir/opt/ghidra-drop/ghidra-drop.AppImage"
+  install -d "$pkgdir/usr/bin"
+  ln -s /opt/ghidra-drop/ghidra-drop.AppImage "$pkgdir/usr/bin/ghidra-drop"
+}
