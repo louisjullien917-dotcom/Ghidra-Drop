@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <title>Ghidra Drop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="dots">
+      <button class="dot" id="win-close" title="Fermer"></button>
+      <button class="dot" id="win-min" title="Réduire"></button>
+      <button class="dot" id="win-max" title="Agrandir"></button>
+    </div>
+    <div class="brand"><img src="logo.png" alt="" class="brand-logo" /><span class="brand-text">Ghidra<span>Drop</span></span></div>
+    <nav class="nav">
+      <button class="nav-btn active" data-page="analyses">Analyses</button>
+      <button class="nav-btn" data-page="tools">Outils</button>
+      <button class="nav-btn" data-page="settings">Réglages</button>
+    </nav>
+    <div class="top-right">
+      <button class="chip" id="chip-ghidra"><i class="dot-c" id="chip-dot"></i><span id="chip-text">Ghidra…</span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ ANALYSES ============ -->
+    <section class="page active" id="page-analyses">
+      <div class="hero">
+        <div class="hero-num"><span id="hero-num">0</span><span class="hero-unit" id="hero-unit">élément</span></div>
+        <div class="hero-side">
+          <div class="hero-side-row"><strong id="hero-state">Prêt</strong><span id="hero-count">—</span></div>
+          <div class="hero-bar"><div id="hero-bar"></div></div>
+        </div>
+      </div>
+
+      <div class="banner" id="banner" hidden>
+        <div><b id="banner-title">Ghidra n’est pas prêt</b><p id="banner-text"></p></div>
+        <div class="banner-actions"><button class="btn dark" id="banner-install">Installer Ghidra</button><button class="btn ghost" data-goto="settings">Réglages</button></div>
+      </div>
+
+      <div class="drop-card" id="drop-card" tabindex="0">
+        <div class="drop-icon"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+        <div class="drop-text">
+          <h2>Déposez des logiciels, du code ou des dossiers ici</h2>
+          <p>Programmes C / C++ / Rust / Go (ELF, EXE, DLL, Mach-O) décompilés avec Ghidra · applications Electron (app.asar) et code JavaScript · Java (JAR) · Android (APK) · Python (.pyc) · .NET · archives (zip, tar, deb) · fichiers et dossiers de code source.</p>
+        </div>
+        <div class="drop-btns"><button class="btn dark big" id="pick-btn">Choisir des fichiers</button><button class="btn ghost big" id="pickdir-btn">Choisir un dossier</button></div>
+      </div>
+
+      <div class="toolbar" id="toolbar" hidden>
+        <div class="section-head"><h2>Logiciels</h2><span class="muted" id="list-count"></span></div>
+        <div class="head-actions">
+          <button class="btn ghost" id="btn-export-all">Tout exporter</button>
+          <button class="btn ghost" id="btn-cancel-all">Tout arrêter</button>
+          <button class="btn ghost" id="btn-clear">Vider la liste terminée</button>
+        </div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+
+      <div class="detail" id="detail" hidden>
+        <div class="col-left">
+          <div class="section-head"><h2 id="d-name">—</h2><span class="muted" id="d-format">—</span></div>
+          <div class="card">
+            <div class="card-top">
+              <div>
+                <div class="card-title" id="d-arch">—</div>
+                <div class="card-sub" id="d-path">—</div>
+              </div>
+              <span class="badge b-grey" id="d-badge">—</span>
+            </div>
+            <div class="card-row"><span id="d-step">—</span><span id="d-pct"></span></div>
+            <div class="mini-bar"><div id="d-bar"></div></div>
+            <p class="alert" id="d-alert" hidden></p>
+            <dl class="facts" id="d-facts"></dl>
+            <div class="play-actions">
+              <button class="btn dark" id="d-export">Exporter le code (.c)</button>
+              <button class="btn ghost" id="d-retry">Relancer</button>
+              <button class="btn ghost" id="d-cancel">Arrêter</button>
+            </div>
+            <div class="quick">
+              <button id="d-folder">Dossier des résultats</button>
+              <button id="d-reveal">Voir le fichier</button>
+              <button id="d-remove">Retirer</button>
+            </div>
+          </div>
+          <div class="card" id="d-ioc-card" hidden>
+            <div class="card-row"><div class="card-title">Indicateurs</div><span class="badge b-grey" id="d-ioc-verdict">—</span></div>
+            <div id="d-ioc"></div>
+            <button class="mini-btn" id="d-ioc-copy">Copier (JSON)</button>
+          </div>
+          <div class="card">
+            <div class="card-title">Journal d’analyse</div>
+            <div class="mini-log" id="d-log"></div>
+          </div>
+        </div>
+        <div class="col-right">
+          <div class="section-head"><h2 id="d-codetitle">Code décompilé</h2><span class="muted" id="d-fncount">—</span></div>
+          <input class="search" id="fn-search" placeholder="Chercher une fonction, une adresse ou du texte dans le code…" spellcheck="false" autocomplete="off" />
+          <div class="fn-filters" id="fn-filters">
+            <button class="active" data-f="main">Fonctions du programme</button>
+            <button data-f="all">Toutes</button>
+            <button data-f="ext">Importées</button>
+          </div>
+          <div class="split">
+            <div class="fn-list" id="fn-list"></div>
+            <div class="code-pane">
+              <div class="code-head"><span id="code-title">Choisissez une fonction</span><span class="obf-badge" id="code-obf" hidden></span><button class="mini-btn" id="code-orig" hidden>Voir l’original</button><button class="mini-btn" id="code-edit">Modifier</button><button class="mini-btn" id="code-copy">Copier</button></div>
+              <div class="ai-bar"><span class="muted small">IA locale (.gguf)</span><button class="mini-btn" data-ai="rewrite">Réécrire lisiblement</button><button class="mini-btn" data-ai="explain">Expliquer</button><button class="mini-btn" data-ai="names">Proposer des noms</button><button class="mini-btn" id="ai-stop" hidden>Arrêter</button><span class="muted small" id="ai-note"></span></div>
+              <pre class="code" id="code"></pre>
+              <textarea class="code ed-area" id="ed-area" hidden spellcheck="false"></textarea>
+              <div class="ed-bar" id="ed-bar" hidden>
+                <div class="ed-ask"><input id="ed-ask" spellcheck="false" /><button class="mini-btn" id="ed-aibtn">Modifier avec l’IA</button></div>
+                <div class="ed-actions"><button class="mini-btn" id="ed-check">Vérifier</button><button class="mini-btn dark" id="ed-apply">Enregistrer dans le fichier</button><button class="mini-btn" id="ed-cancel">Annuler</button><button class="mini-btn" id="ed-restore">Restaurer l’original</button></div>
+                <span class="muted small" id="ed-msg"></span>
+              </div>
+              <div class="ai-out" id="ai-wrap" hidden><div class="ai-head"><b>Réponse de l’IA</b><button class="mini-btn" id="ai-copy">Copier</button><button class="mini-btn" id="ai-close">Fermer</button></div><pre class="code" id="ai-out"></pre></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ OUTILS ============ -->
+    <section class="page" id="page-tools">
+      <div class="page-head"><h1>Outils</h1><div class="head-actions"><button class="btn ghost" id="t-refresh">Actualiser</button></div></div>
+      <div class="tool-progress" id="t-progress" hidden>
+        <div class="card-row"><span id="t-step">—</span><span id="t-pct"></span></div>
+        <div class="mini-bar"><div id="t-bar"></div></div>
+        <div class="mini-log" id="t-log"></div>
+      </div>
+      <div class="section-head"><h2>Décompilateurs</h2><span class="muted">un clic pour installer</span></div>
+      <div class="rows" id="t-dec"></div>
+      <div class="section-head mt"><h2>Prérequis système</h2><span class="muted">demandent votre mot de passe</span></div>
+      <div class="rows" id="t-sys"></div>
+      <div class="section-head mt"><h2>Plugins Ghidra</h2><span class="muted" id="t-plug-info">—</span></div>
+      <div class="plug-add">
+        <button class="btn dark" id="p-zip">Installer un fichier .zip</button>
+        <input id="p-url" placeholder="…ou l’adresse https:// d’un plugin (.zip)" spellcheck="false" />
+        <button class="btn ghost" id="p-url-btn">Installer depuis l’adresse</button>
+      </div>
+      <div class="rows" id="t-plug"></div>
+    </section>
+
+    <!-- ============ RÉGLAGES ============ -->
+    <section class="page" id="page-settings">
+      <div class="page-head"><h1>Réglages</h1></div>
+      <div class="settings">
+        <div class="set-block">
+          <h3>Ghidra</h3>
+          <label>Dossier d’installation</label>
+          <div class="inline"><input id="s-ghidra" placeholder="Détecté automatiquement" spellcheck="false" /><button class="btn ghost" id="s-ghidra-btn">Parcourir…</button></div>
+          <p class="hint small" id="s-ghidra-info">—</p>
+          <div class="mini-bar" id="s-inst-bar-wrap" hidden><div id="s-inst-bar"></div></div>
+          <p class="hint small" id="s-inst-text" hidden></p>
+          <div class="inline"><button class="btn dark" id="s-install">Télécharger Ghidra</button><button class="btn ghost" id="s-save-ghidra">Enregistrer</button></div>
+          <p class="hint small">Le téléchargement récupère la dernière version officielle sur GitHub (~400 Mo) dans le dossier de données de l’application.</p>
+        </div>
+        <div class="set-block">
+          <h3>Analyse</h3>
+          <label>Logiciels analysés en même temps : <b id="s-conc-v"></b></label>
+          <input type="range" id="s-conc" min="1" max="8" step="1" />
+          <p class="hint small">Chaque analyse Ghidra utilise beaucoup de mémoire (1 à 2 Go). 2 est un bon départ.</p>
+          <label>Durée max. d’analyse par logiciel (minutes)</label>
+          <input id="s-timeout" type="number" min="1" />
+          <label>Durée max. par fonction (secondes)</label>
+          <input id="s-func" type="number" min="5" />
+          <button class="btn dark" id="s-save">Enregistrer</button>
+        </div>
+        <div class="set-block">
+          <h3>IA locale (.gguf)</h3>
+          <p class="hint small">Un modèle de langage au format .gguf, exécuté sur votre ordinateur (node-llama-cpp), peut réécrire, expliquer et renommer le code décompilé. Un modèle spécialisé code de 3 à 8 milliards de paramètres (quantifié Q4) est un bon départ. Aucune donnée n’est envoyée sur Internet.</p>
+          <label>Modèle</label>
+          <div class="inline"><input id="s-ai" placeholder="Aucun modèle choisi" spellcheck="false" readonly /><button class="btn ghost" id="s-ai-btn">Choisir un .gguf…</button><button class="btn ghost" id="s-ai-clear">Retirer</button></div>
+        </div>
+        <div class="set-block">
+          <h3>Détection</h3>
+          <label>Java</label><p class="hint small" id="s-java">—</p>
+          <label>JDK (javac)</label><p class="hint small" id="s-javac">—</p>
+          <label>Autres moteurs</label><p class="hint small" id="s-tools">—</p>
+          <label>JAVA_HOME (optionnel)</label>
+          <div class="inline"><input id="s-javahome" placeholder="/usr/lib/jvm/java-21-openjdk-amd64" spellcheck="false" /><button class="btn ghost" id="s-javahome-btn">…</button></div>
+          <label>Résultats stockés dans</label><p class="hint small" id="s-data">—</p>
+          <button class="btn ghost" id="s-open-data">Ouvrir ce dossier</button>
+        </div>
+        <div class="set-block" id="about">
+          <h3>À propos</h3>
+          <p class="hint small" id="ab-version">—</p>
+          <p class="hint small">Logiciel libre (licence GNU AGPL-3.0). Si Ghidra Drop vous est utile, une étoile sur GitHub aide d’autres personnes à le trouver.</p>
+          <div class="inline wrap">
+            <button class="btn dark" id="ab-star">★ Mettre une étoile</button>
+            <button class="btn ghost" id="ab-bug">Signaler un bug</button>
+            <button class="btn ghost" id="ab-share">Partager</button>
+          </div>
+          <label class="check"><input type="checkbox" id="s-updates" /> Chercher les mises à jour au démarrage (interroge seulement GitHub, aucune donnée envoyée)</label>
+          <button class="btn ghost" id="ab-update">Vérifier maintenant</button>
+          <p class="hint small" id="ab-update-msg"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="drop-zone" id="drop-zone">Relâchez pour décompiler</div>
+  <div class="modal" id="modal"><div class="modal-box"><h3 id="modal-title"></h3><p id="modal-text"></p><div class="modal-actions"><button class="btn ghost" id="modal-cancel">Annuler</button><button class="btn dark" id="modal-ok">OK</button></div></div></div>
+  <div class="toasts" id="toasts"></div>
+  <script src="app.js"></script>
+</body>
+</html>

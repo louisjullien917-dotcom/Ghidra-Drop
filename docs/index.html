@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Ghidra Drop</title>
+<meta name="description" content="Déposez un logiciel : Ghidra Drop le décompile et désobfusque son code automatiquement. Libre (AGPL-3.0), Linux, Windows, macOS.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ghidra Drop : décompilation et désobfuscation par glisser-déposer">
+<meta property="og:description" content="Outil libre qui décompile et désobfusque tout type de logiciel. Linux, Windows, macOS.">
+<meta property="og:image" content="social-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Concept : l'interface de l'app (aplats vert sauge, traits noirs épais, ombres décalées) devient la page elle-même. */
+:root{
+  --bg:#f3f4ef; --paper:#ffffff; --ink:#151714; --muted:#5e625a; --line:#dcded6;
+  --sage:#7fba94; --sage-ink:#0d2a19; --warn:#f2d58a;
+  --code-bg:#fbfbf8; --shadow:#151714;
+  --f-head:"Space Grotesk",system-ui,sans-serif; --f-body:Inter,system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#11130f; --paper:#1a1d18; --ink:#f1f3ec; --muted:#a2a79b; --line:#2e332b;
+  --sage:#7fba94; --sage-ink:#0d2a19; --warn:#f2d58a; --code-bg:#141711; --shadow:#7fba94; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11130f; --paper:#1a1d18; --ink:#f1f3ec; --muted:#a2a79b; --line:#2e332b;
+  --sage:#7fba94; --sage-ink:#0d2a19; --warn:#f2d58a; --code-bg:#141711; --shadow:#7fba94; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--f-body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+.wrap{max-width:1120px;margin:0 auto}
+a{color:inherit}
+h1,h2,h3{font-family:var(--f-head);line-height:1.08;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4.2vw,42px);margin-bottom:12px}
+p{margin:0}
+.mono{font-family:var(--f-mono);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+section{padding-block:72px}
+/* barre */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:20px;flex-wrap:wrap}
+.logo{font:700 22px var(--f-head);text-decoration:none}.logo span{color:var(--muted)}
+.bar nav{display:flex;gap:22px;flex-wrap:wrap;font-weight:500;font-size:15px}
+.bar nav a{text-decoration:none;color:var(--muted)}.bar nav a:hover,.bar nav a:focus-visible{color:var(--ink)}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:center;padding-block:40px 64px}
+.hero h1{font-size:clamp(40px,6.4vw,76px);letter-spacing:-.02em}
+.hero h1 span{color:var(--muted)}
+.lead{font-size:clamp(17px,2vw,20px);color:var(--muted);margin-top:20px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+.btn{display:inline-block;padding:12px 22px;border:2px solid var(--ink);font:600 15px var(--f-body);text-decoration:none;background:transparent;color:var(--ink);cursor:pointer}
+.btn.fill{background:var(--ink);color:var(--bg)}
+.btn[aria-disabled="true"]{opacity:.55;cursor:default}
+.btn:focus-visible,.shot:focus-visible,button:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{border:1px solid var(--line);background:var(--paper);padding:3px 10px;font:600 12px var(--f-mono)}
+.frame{border:2px solid var(--ink);box-shadow:12px 12px 0 var(--shadow);background:var(--paper);min-width:0}
+.frame img{display:block;width:100%;height:auto}
+/* tuiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0;border:2px solid var(--ink);margin-top:32px}
+.tile{padding:26px;background:var(--sage);color:var(--sage-ink);border:1px solid var(--ink);margin:-1px 0 0 -1px;min-width:0}
+.tile:nth-child(even){background:var(--paper);color:var(--ink)}
+.tile h3{font-size:22px;margin-bottom:8px}
+.tile p{font-size:15.5px;opacity:.9}
+.tile .mono{color:inherit;opacity:.7;display:block;margin-bottom:14px}
+/* galerie */
+.gal-head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.gal-ctl{display:flex;gap:8px}
+.gal-ctl button{width:46px;height:46px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);font-size:20px;cursor:pointer}
+.scroller{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 12px 26px 2px;margin-top:26px;scrollbar-width:thin}
+.slide{flex:0 0 min(86%,760px);scroll-snap-align:start;margin:0;min-width:0}
+.shot{display:block;width:100%;padding:0;border:2px solid var(--ink);background:var(--paper);cursor:zoom-in;box-shadow:8px 8px 0 var(--shadow)}
+.shot img{display:block;width:100%;height:auto}
+.slide figcaption{margin-top:16px;font-size:15px;color:var(--muted)}
+.slide figcaption b{display:block;color:var(--ink);font:700 18px var(--f-head);margin-bottom:2px}
+/* avant / après */
+.ba-tabs{display:inline-flex;border:2px solid var(--ink);margin-top:22px}
+.ba-tabs button{padding:10px 20px;border:0;background:transparent;color:var(--ink);font:600 14px var(--f-body);cursor:pointer}
+.ba-tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.ba-view{margin-top:22px}
+.ba-note{margin-top:14px;color:var(--muted);max-width:46em}
+/* tableaux */
+.tbl{overflow-x:auto;margin-top:26px;border:2px solid var(--ink);background:var(--paper)}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);background:var(--code-bg)}
+tr:last-child td{border-bottom:0}
+td:first-child{font-weight:600;white-space:nowrap}
+/* installation */
+.os{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:26px}
+.os div{border:2px solid var(--ink);background:var(--paper);padding:18px;min-width:0}
+.os h3{font-size:19px;margin-bottom:6px}.os p{color:var(--muted);font-size:14.5px}
+.cmd{display:flex;align-items:stretch;border:2px solid var(--ink);background:var(--code-bg);margin-top:22px;max-width:760px}
+.cmd code{flex:1;min-width:0;padding:14px 16px;font:14px var(--f-mono);overflow-x:auto;white-space:nowrap}
+.cmd button{border:0;border-left:2px solid var(--ink);background:var(--ink);color:var(--bg);padding:0 18px;font:600 14px var(--f-body);cursor:pointer}
+/* licence */
+.lic{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.lic ul{margin:14px 0 0;padding-left:20px;color:var(--muted)}.lic li{margin:6px 0}
+.note{border:2px solid var(--ink);background:var(--warn);color:#241a00;padding:18px 20px;margin-top:26px;font-size:15px}
+footer{border-top:2px solid var(--ink);padding-block:30px 44px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+/* lightbox */
+.lb{position:fixed;inset:0;background:rgba(10,12,9,.88);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px;z-index:50;cursor:zoom-out}
+.lb img{max-width:100%;max-height:100%;border:2px solid #fff}
+.lb[hidden]{display:none}
+@media (max-width:860px){.hero{grid-template-columns:minmax(0,1fr);gap:36px}.lic{grid-template-columns:minmax(0,1fr)}section{padding-block:52px}.frame{box-shadow:7px 7px 0 var(--shadow)}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="bar">
+  <a class="logo" href="#top">Ghidra<span>Drop</span></a>
+  <nav aria-label="Sections"><a href="#fonctions">Fonctions</a><a href="#images">En images</a><a href="#desobfuscation">Désobfuscation</a><a href="#installer">Installer</a><a href="#licence">Licence</a></nav>
+</header>
+
+<main id="top">
+<section class="hero" style="padding-top:40px">
+  <div>
+    <p class="mono">Logiciel libre · Linux · Windows · macOS</p>
+    <h1 style="margin-top:14px">Déposez un logiciel. <span>Lisez son code.</span></h1>
+    <p class="lead">Ghidra Drop reconnaît le format, le décompile, puis retire l'obfuscation tout seul. Plusieurs fichiers à la fois, et rien de ce que vous analysez n'est jamais exécuté.</p>
+    <div class="cta">
+      <a class="btn fill" id="dl" href="#installer">Télécharger</a>
+      <a class="btn" id="src" href="#licence">Code source</a>
+    </div>
+    <div class="chips"><span class="chip">Ghidra</span><span class="chip">Java</span><span class="chip">Android</span><span class="chip">.NET</span><span class="chip">Python</span><span class="chip">Electron</span><span class="chip">WebAssembly</span></div>
+  </div>
+  <div class="frame"><img src="screenshots/3-js-desobfusque.png" alt="Ghidra Drop affiche un fichier JavaScript désobfusqué, avec le badge Désobfusqué" width="1400" height="1250"></div>
+</section>
+
+<section id="fonctions">
+  <p class="mono">Ce que fait l'application</p>
+  <h2>Un seul geste : glisser le fichier</h2>
+  <p style="color:var(--muted);max-width:44em">Chaque logiciel déposé devient une tuile. Le moteur adapté est choisi d'après le contenu du fichier, pas d'après son extension.</p>
+  <div class="tiles">
+    <div class="tile"><span class="mono">Natif</span><h3>ELF, EXE, DLL, Mach-O</h3><p>Décompilation en C avec Ghidra. Si Ghidra manque, un désassemblage objdump prend le relais.</p></div>
+    <div class="tile"><span class="mono">Machines virtuelles</span><h3>Java, Android, .NET</h3><p>CFR pour les .jar et .class, jadx pour les .apk, ILSpy pour les programmes .NET.</p></div>
+    <div class="tile"><span class="mono">Scripts empaquetés</span><h3>Python, Electron, WebAssembly</h3><p>Exécutables PyInstaller, fichiers .pyc, applications Electron (app.asar), modules .wasm en texte WAT.</p></div>
+    <div class="tile"><span class="mono">Documents</span><h3>Macros Office, archives</h3><p>Macros VBA des .doc, .xls, .docm. Archives zip, tar, deb, 7z ouvertes puis analysées.</p></div>
+    <div class="tile"><span class="mono">Après décompilation</span><h3>Indicateurs</h3><p>URL, adresses IP, e-mails, clés, comportements suspects et un verdict, copiables en JSON.</p></div>
+    <div class="tile"><span class="mono">Livraison</span><h3>Tout est inclus</h3><p>JDK, Ghidra et les décompilateurs sont fournis dans les versions complètes. Rien à installer.</p></div>
+  </div>
+</section>
+
+<section id="images">
+  <div class="gal-head">
+    <div><p class="mono">Captures de l'application</p><h2 style="margin-top:8px">En images</h2></div>
+    <div class="gal-ctl"><button type="button" id="prev" aria-label="Capture précédente">←</button><button type="button" id="next" aria-label="Capture suivante">→</button></div>
+  </div>
+  <div class="scroller" id="scroller" tabindex="0" aria-label="Galerie de captures">
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/2-analyses.png"><img src="screenshots/2-analyses.png" alt="Liste des analyses en cours et terminées" loading="lazy"></button><figcaption><b>Plusieurs logiciels, une liste</b>Chaque dépôt devient une tuile avec son état, sa taille et le nombre de fichiers ou de fonctions.</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/3-js-desobfusque.png"><img src="screenshots/3-js-desobfusque.png" alt="Code JavaScript lisible après désobfuscation" loading="lazy"></button><figcaption><b>JavaScript désobfusqué</b>Chaînes décodées, variables renommées, badge vert « Désobfusqué ».</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/8-indicateurs.png"><img src="screenshots/8-indicateurs.png" alt="Panneau Indicateurs avec comportements et URL" loading="lazy"></button><figcaption><b>Indicateurs et verdict</b>Un script shell décodé : le téléchargement suivi d'une exécution est repéré et classé « à surveiller ».</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/9-pyinstaller.png"><img src="screenshots/9-pyinstaller.png" alt="Exécutable PyInstaller désassemblé" loading="lazy"></button><figcaption><b>Exécutable PyInstaller</b>L'archive est ouverte sans lancer le programme, le module de l'auteur est désassemblé.</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/5-python-couches.png"><img src="screenshots/5-python-couches.png" alt="Python avec les couches base64 et zlib retirées" loading="lazy"></button><figcaption><b>Couches encodées retirées</b>Un script Python caché sous base64 puis zlib retrouve son vrai contenu, couche après couche.</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/6-outils.png"><img src="screenshots/6-outils.png" alt="Onglet Outils avec composants inclus" loading="lazy"></button><figcaption><b>Onglet Outils</b>Ce qui est inclus est marqué « Inclus », le reste s'installe en un clic.</figcaption></figure>
+    <figure class="slide"><button class="shot" type="button" data-full="screenshots/7-reglages.png"><img src="screenshots/7-reglages.png" alt="Réglages et page À propos" loading="lazy"></button><figcaption><b>Réglages et À propos</b>Parallélisme, durées maximales, Java, vérification des mises à jour.</figcaption></figure>
+  </div>
+</section>
+
+<section id="desobfuscation">
+  <p class="mono">Désobfuscation toujours active</p>
+  <h2>Le même fichier, avant et après</h2>
+  <div class="ba-tabs" role="group" aria-label="Choisir la version">
+    <button type="button" id="ba-orig" aria-pressed="false">Code d'origine</button>
+    <button type="button" id="ba-clean" aria-pressed="true">Désobfusqué</button>
+  </div>
+  <div class="ba-view frame" style="box-shadow:10px 10px 0 var(--shadow)"><img id="ba-img" src="screenshots/3-js-desobfusque.png" alt="Fichier JavaScript désobfusqué" width="1400" height="1250"></div>
+  <p class="ba-note" id="ba-note">Le bouton « Voir l'original » de l'application bascule entre les deux. Le code d'origine n'est jamais modifié.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Langage</th><th>Ce qui est retiré</th></tr></thead>
+    <tbody>
+      <tr><td>JavaScript</td><td>Tableaux de chaînes avec rotation, aplatissement du flux de contrôle, JSFuck, packer Dean Edwards, <code>eval(atob(…))</code>, constantes calculées, noms lisibles. Les source maps rendent le code d'origine.</td></tr>
+      <tr><td>Python, PHP, Ruby, Perl</td><td><code>exec</code> ou <code>eval</code> autour d'un blob : base64, zlib, gzinflate, hex, rot13, inversion, couches imbriquées.</td></tr>
+      <tr><td>Shell, PowerShell</td><td><code>… | base64 -d | sh</code>, <code>-EncodedCommand</code>, <code>FromBase64String</code> suivi de <code>IEX</code>.</td></tr>
+      <tr><td>Binaires</td><td>UPX retiré. ASPack, Themida, VMProtect et MPRESS sont signalés.</td></tr>
+      <tr><td>Non réversible</td><td>PyArmor, ionCube et Zend Guard sont reconnus et signalés, pas décodés.</td></tr>
+    </tbody></table></div>
+</section>
+
+<section id="installer">
+  <p class="mono">Installation</p>
+  <h2>Un fichier par système</h2>
+  <div class="os">
+    <div><h3>Debian, Ubuntu</h3><p>Paquet .deb avec Java et les outils inclus.</p></div>
+    <div><h3>Autres Linux</h3><p>AppImage : rendre exécutable, puis lancer.</p></div>
+    <div><h3>Windows</h3><p>Installeur ou version portable (.exe).</p></div>
+    <div><h3>macOS</h3><p>Image .dmg, Apple Silicon et Intel. Non signée : clic droit puis Ouvrir.</p></div>
+  </div>
+  <div class="cmd"><code id="cmd">sudo apt install ./ghidra-drop_X.Y.Z_amd64.deb</code><button type="button" id="copy">Copier</button></div>
+  <div class="note"><b>À utiliser avec discernement.</b> Analysez des logiciels que vous avez le droit d'étudier : les vôtres, des logiciels libres, un audit de sécurité. Pour un vrai malware, travaillez dans une machine virtuelle sans réseau. Ghidra Drop n'est affilié ni à la NSA ni au projet Ghidra.</div>
+</section>
+
+<section id="licence">
+  <div class="lic">
+    <div>
+      <p class="mono">Licence</p>
+      <h2 style="margin-top:8px">GNU AGPL-3.0</h2>
+      <p style="color:var(--muted)">Le code source est public et le restera : toute version modifiée que vous distribuez, ou que vous proposez comme service en ligne, doit publier son code sous la même licence.</p>
+    </div>
+    <div>
+      <h3 style="font-size:20px">Ce que vous pouvez faire</h3>
+      <ul><li>Utiliser Ghidra Drop pour tout usage, y compris professionnel.</li><li>Lire, modifier et redistribuer le code.</li><li>Contribuer : vos ajouts sont publiés sous la même licence.</li></ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><span>Ghidra Drop · GNU AGPL-3.0-or-later</span><span>Composants tiers sous leurs propres licences (Ghidra, jadx, CFR, ILSpy…)</span></footer>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-label="Capture agrandie"><img id="lb-img" alt=""></div>
+
+<script>
+(function () {
+  // Après publication du dépôt, remplacez cette adresse : les boutons pointeront vers les versions.
+  var REPO = 'https://github.com/VOTRE-PSEUDO/ghidra-drop';
+  var ready = REPO.indexOf('VOTRE-PSEUDO') < 0;
+  var dl = document.getElementById('dl'), src = document.getElementById('src');
+  if (ready) { dl.href = REPO + '/releases/latest'; src.href = REPO; dl.target = src.target = '_blank'; dl.rel = src.rel = 'noopener'; }
+  else { dl.textContent = 'Bientôt disponible'; src.textContent = 'Code source bientôt public'; dl.setAttribute('aria-disabled', 'true'); src.setAttribute('aria-disabled', 'true'); }
+
+  var sc = document.getElementById('scroller');
+  function step(dir) { var s = sc.querySelector('.slide'); sc.scrollBy({ left: dir * (s.offsetWidth + 22), behavior: 'smooth' }); }
+  document.getElementById('prev').onclick = function () { step(-1); };
+  document.getElementById('next').onclick = function () { step(1); };
+  sc.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') { step(1); e.preventDefault(); } if (e.key === 'ArrowLeft') { step(-1); e.preventDefault(); } });
+
+  var lb = document.getElementById('lb'), lbi = document.getElementById('lb-img');
+  document.querySelectorAll('.shot').forEach(function (b) { b.onclick = function () { lbi.src = b.dataset.full; lbi.alt = b.querySelector('img').alt; lb.hidden = false; }; });
+  lb.onclick = function () { lb.hidden = true; };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') lb.hidden = true; });
+
+  var img = document.getElementById('ba-img'), bo = document.getElementById('ba-orig'), bc = document.getElementById('ba-clean');
+  function show(orig) {
+    img.src = orig ? 'screenshots/4-js-original.png' : 'screenshots/3-js-desobfusque.png';
+    img.alt = orig ? 'Fichier JavaScript obfusqué, tel que déposé' : 'Même fichier après désobfuscation';
+    bo.setAttribute('aria-pressed', orig); bc.setAttribute('aria-pressed', !orig);
+  }
+  bo.onclick = function () { show(true); }; bc.onclick = function () { show(false); };
+
+  var copy = document.getElementById('copy');
+  copy.onclick = function () {
+    var t = document.getElementById('cmd').textContent;
+    function ok() { copy.textContent = 'Copié'; setTimeout(function () { copy.textContent = 'Copier'; }, 1600); }
+    try { navigator.clipboard.writeText(t).then(ok, function () { sel(); }); } catch (e) { sel(); }
+    function sel() { var r = document.createRange(); r.selectNodeContents(document.getElementById('cmd')); var s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  };
+})();
+</script>
+</body>
+</html>

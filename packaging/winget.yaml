@@ -1,0 +1,15 @@
+# Modèle winget : à soumettre via https://github.com/microsoft/winget-pkgs (outil « wingetcreate »)
+PackageIdentifier: VOTRE-PSEUDO.GhidraDrop
+PackageVersion: 1.7.0
+PackageLocale: fr-FR
+Publisher: Louis
+PackageName: Ghidra Drop
+License: AGPL-3.0-or-later
+ShortDescription: Décompile et désobfusque des logiciels par glisser-déposer
+Installers:
+  - Architecture: x64
+    InstallerType: nullsoft
+    InstallerUrl: https://github.com/VOTRE-PSEUDO/ghidra-drop/releases/download/v1.7.0/ghidra-drop-setup-1.7.0-x64.exe
+    InstallerSha256: REMPLACER
+ManifestType: singleton
+ManifestVersion: 1.6.0
